@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة السيرة الذاتية الذكية | Smart CV Builder</title>
+    <!-- Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة تحويل HTML إلى PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- خط تجوال العربي -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Tajawal', sans-serif; }
+        .cv-preview { min-height: 297mm; width: 210mm; background: white; margin: 0 auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); padding: 20px; }
+        /* نماذج الـ CV */
+        .template-1 { border-right: 5px solid #2563eb; } /* كلاسيك */
+        .template-2 { background-color: #f8fafc; border-top: 10px solid #dc2626; } /* حديث */
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 transition-all duration-300">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-md p-4 sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-blue-600" id="nav-logo">CV Maker Pro</h1>
+            <div class="flex gap-4 items-center">
+                <button onclick="toggleLang()" class="px-3 py-1 border rounded hover:bg-gray-50">🇺🇸 / 🇸🇦</button>
+                <button onclick="showSection('admin')" class="text-sm text-gray-500 hover:text-blue-600" id="btn-admin">Admin</button>
+                <button onclick="logout()" id="btn-logout" class="hidden text-red-500">تسجيل خروج</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. صفحة تسجيل الدخول -->
+    <section id="login-section" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-96">
+            <h2 class="text-2xl font-bold mb-6 text-center" data-translate="login_title">تسجيل الدخول</h2>
+            <input type="text" placeholder="user" class="w-full p-2 border rounded mb-4 text-left" dir="ltr">
+            <input type="password" placeholder="password" class="w-full p-2 border rounded mb-6 text-left" dir="ltr">
+            <button onclick="login()" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700" data-translate="login_btn">دخول</button>
+            <p class="mt-4 text-xs text-gray-400 text-center">جرب أي اسم وكلمة مرور للدخول كزائر<br>اكتب admin للدخول كمدير</p>
+        </div>
+    </section>
+
+    <!-- 2. واجهة بناء الـ CV -->
+    <section id="builder-section" class="hidden container mx-auto p-4 flex flex-col lg:flex-row gap-6">
+        
+        <!-- لوحة التحكم الجانبية (المدخلات) -->
+        <div class="w-full lg:w-1/3 bg-white p-6 rounded-lg shadow h-fit sticky top-20 overflow-y-auto max-h-screen">
+            <h3 class="text-xl font-bold mb-4 border-b pb-2" data-translate="edit_cv">تعديل البيانات</h3>
+            
+            <!-- رفع CV سابق -->
+            <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded dashed">
+                <label class="block text-sm font-bold mb-2 text-blue-800" data-translate="upload_cv">رفع CV سابق (تعديل)</label>
+                <input type="file" id="upload-cv" class="w-full text-sm" onchange="simulateParsing()">
+                <p class="text-xs text-blue-500 mt-1">سيقوم النظام بقراءة البيانات وتعبئة الحقول تلقائياً (محاكاة).</p>
+            </div>
+
+            <!-- المدخلات -->
+            <div class="space-y-4">
+                <input type="text" id="inp-name" placeholder="الاسم الكامل" class="w-full p-2 border rounded" oninput="updatePreview()">
+                <input type="text" id="inp-job" placeholder="المسمى الوظيفي" class="w-full p-2 border rounded" oninput="updatePreview()">
+                <textarea id="inp-summary" placeholder="نبذة عنك" class="w-full p-2 border rounded" rows="3" oninput="updatePreview()"></textarea>
+                <input type="text" id="inp-email" placeholder="البريد الإلكتروني" class="w-full p-2 border rounded" oninput="updatePreview()">
+                <input type="text" id="inp-phone" placeholder="رقم الهاتف" class="w-full p-2 border rounded" oninput="updatePreview()">
+            </div>
+
+            <!-- أدوات التحكم -->
+            <div class="mt-6 space-y-3">
+                <label class="block font-bold text-sm" data-translate="choose_template">اختر النموذج:</label>
+                <div class="flex gap-2">
+                    <button onclick="setTemplate('template-1')" class="flex-1 bg-gray-200 py-2 rounded hover:bg-gray-300">كلاسيك</button>
+                    <button onclick="setTemplate('template-2')" class="flex-1 bg-gray-200 py-2 rounded hover:bg-gray-300">مودرن</button>
+                </div>
+
+                <div class="border-t pt-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold" data-translate="ats_score">تحليل ATS:</span>
+                        <span id="ats-score" class="text-green-600 font-bold">--</span>
+                    </div>
+                    <button onclick="checkATS()" class="w-full bg-purple-100 text-purple-700 py-1 rounded border border-purple-300 hover:bg-purple-200" data-translate="check_ats">فحص التوافق مع ATS</button>
+                </div>
+
+                <div class="border-t pt-4">
+                    <p id="price-tag" class="text-center font-bold text-lg mb-2 text-green-600" data-translate="free">مجاني</p>
+                    <button onclick="downloadPDF()" class="w-full bg-green-600 text-white py-3 rounded hover:bg-green-700 font-bold shadow-lg" data-translate="download_pdf">تحميل PDF</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- المعاينة الحية -->
+        <div class="w-full lg:w-2/3 overflow-x-auto bg-gray-500 p-4 rounded-lg flex justify-center">
+            <div id="cv-display" class="cv-preview template-1 relative">
+                <!-- محتوى الـ CV -->
+                <div class="flex justify-between items-start border-b pb-4 mb-4">
+                    <div>
+                        <h1 id="out-name" class="text-4xl font-bold text-gray-800">الاسم هنا</h1>
+                        <h2 id="out-job" class="text-xl text-blue-600 mt-2">المسمى الوظيفي</h2>
+                    </div>
+                    <div class="text-sm text-gray-600 text-left" dir="ltr">
+                        <p id="out-email">email@example.com</p>
+                        <p id="out-phone">+966 50 000 0000</p>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold border-b-2 border-gray-300 mb-2 uppercase">النبذة الشخصية</h3>
+                    <p id="out-summary" class="text-gray-700 leading-relaxed">اكتب نبذة عنك لتظهر هنا...</p>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-lg font-bold border-b-2 border-gray-300 mb-2 uppercase">الخبرات والمهارات</h3>
+                    <div class="bg-gray-50 p-4 rounded border dashed border-gray-300 text-center text-gray-400">
+                        (يتم إضافة أقسام الخبرات والتعليم ديناميكياً في النسخة الكاملة)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. لوحة تحكم الأدمن -->
+    <section id="admin-section" class="hidden container mx-auto p-8">
+        <h2 class="text-3xl font-bold mb-6">لوحة تحكم المدير (Admin Dashboard)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded shadow border-r-4 border-blue-500">
+                <h3 class="text-gray-500">المستخدمين المسجلين</h3>
+                <p class="text-3xl font-bold">1,240</p>
+            </div>
+            <div class="bg-white p-6 rounded shadow border-r-4 border-green-500">
+                <h3 class="text-gray-500">مبيعات اليوم (30 ريال)</h3>
+                <p class="text-3xl font-bold">4,500 ر.س</p>
+            </div>
+            <div class="bg-white p-6 rounded shadow border-r-4 border-purple-500">
+                <h3 class="text-gray-500">ملفات تم إنشاؤها</h3>
+                <p class="text-3xl font-bold">85</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded shadow overflow-hidden">
+            <table class="w-full text-right">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="p-3">#</th>
+                        <th class="p-3">اسم المستخدم</th>
+                        <th class="p-3">حالة الدفع</th>
+                        <th class="p-3">الإجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="border-b">
+                        <td class="p-3">1</td>
+                        <td class="p-3">سعد محمد</td>
+                        <td class="p-3 text-green-600">مجاني (الأول)</td>
+                        <td class="p-3"><button class="text-blue-500">عرض</button></td>
+                    </tr>
+                    <tr class="border-b">
+                        <td class="p-3">2</td>
+                        <td class="p-3">نورة العلي</td>
+                        <td class="p-3 text-blue-600">مدفوع (30 ريال)</td>
+                        <td class="p-3"><button class="text-blue-500">عرض</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <button onclick="showSection('login')" class="mt-4 bg-gray-500 text-white px-4 py-2 rounded">خروج</button>
+    </section>
+
+    <!-- Javascript Logic -->
+    <script>
+        // --- إدارة الحالة ---
+        let cvCount = 0; // عدد المرات التي تم التحميل فيها
+        let currentLang = 'ar';
+        const pricePerCV = 30;
+
+        // --- قاموس الترجمة ---
+        const translations = {
+            ar: {
+                login_title: "تسجيل الدخول",
+                login_btn: "دخول",
+                edit_cv: "تعديل البيانات",
+                upload_cv: "رفع CV سابق (تعديل)",
+                choose_template: "اختر النموذج:",
+                ats_score: "تحليل ATS:",
+                check_ats: "فحص التوافق",
+                free: "مجاني",
+                pay: "ادفع 30 ريال",
+                download_pdf: "تحميل PDF"
+            },
+            en: {
+                login_title: "Login",
+                login_btn: "Login",
+                edit_cv: "Edit Details",
+                upload_cv: "Upload Existing CV",
+                choose_template: "Choose Template:",
+                ats_score: "ATS Score:",
+                check_ats: "Check Compatibility",
+                free: "Free",
+                pay: "Pay 30 SAR",
+                download_pdf: "Download PDF"
+            }
+        };
+
+        // --- التنقل بين الصفحات ---
+        function showSection(sectionId) {
+            document.querySelectorAll('section').forEach(sec => sec.classList.add('hidden'));
+            if(sectionId === 'login') document.getElementById('login-section').classList.remove('hidden');
+            if(sectionId === 'builder') document.getElementById('builder-section').classList.remove('hidden');
+            if(sectionId === 'admin') document.getElementById('admin-section').classList.remove('hidden');
+        }
+
+        // --- تسجيل الدخول ---
+        function login() {
+            // محاكاة بسيطة: إذا كتب admin يذهب للوحة التحكم، غير ذلك للمستخدم
+            const inputs = document.querySelectorAll('#login-section input');
+            const user = inputs[0].value;
+            
+            if(user.toLowerCase() === 'admin') {
+                showSection('admin');
+            } else {
+                showSection('builder');
+                document.getElementById('btn-logout').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            showSection('login');
+            document.getElementById('btn-logout').classList.add('hidden');
+        }
+
+        // --- تغيير اللغة ---
+        function toggleLang() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            
+            // تحديث النصوص
+            document.querySelectorAll('[data-translate]').forEach(el => {
+                const key = el.getAttribute('data-translate');
+                el.innerText = translations[currentLang][key];
+            });
+
+            // تحديث الـ Placeholders
+            if(currentLang === 'en') {
+                document.getElementById('inp-name').placeholder = "Full Name";
+                document.getElementById('inp-job').placeholder = "Job Title";
+            } else {
+                document.getElementById('inp-name').placeholder = "الاسم الكامل";
+                document.getElementById('inp-job').placeholder = "المسمى الوظيفي";
+            }
+        }
+
+        // --- المعاينة الحية ---
+        function updatePreview() {
+            document.getElementById('out-name').innerText = document.getElementById('inp-name').value || "الاسم هنا";
+            document.getElementById('out-job').innerText = document.getElementById('inp-job').value || "المسمى الوظيفي";
+            document.getElementById('out-summary').innerText = document.getElementById('inp-summary').value || "اكتب نبذة...";
+            document.getElementById('out-email').innerText = document.getElementById('inp-email').value || "email@example.com";
+            document.getElementById('out-phone').innerText = document.getElementById('inp-phone').value || "+00000000";
+        }
+
+        // --- تغيير النموذج ---
+        function setTemplate(templateClass) {
+            const display = document.getElementById('cv-display');
+            display.className = `cv-preview relative ${templateClass}`;
+        }
+
+        // --- محاكاة رفع ملف CV ---
+        function simulateParsing() {
+            const fileInput = document.getElementById('upload-cv');
+            if(fileInput.files.length > 0) {
+                alert("جاري قراءة الملف... (محاكاة)");
+                // تعبئة بيانات وهمية كأن النظام قرأها من الـ PDF
+                document.getElementById('inp-name').value = "أحمد عبدالعزيز";
+                document.getElementById('inp-job').value = "مهندس برمجيات";
+                document.getElementById('inp-summary').value = "خبرة 5 سنوات في تطوير الويب وإدارة المشاريع التقنية.";
+                document.getElementById('inp-email').value = "ahmed@tech.sa";
+                updatePreview();
+            }
+        }
+
+        // --- محاكاة ATS ---
+        function checkATS() {
+            // توليد رقم عشوائي للمحاكاة
+            const score = Math.floor(Math.random() * (95 - 60 + 1) + 60);
+            const el = document.getElementById('ats-score');
+            el.innerText = `%${score}`;
+            
+            if(score > 80) el.className = "text-green-600 font-bold";
+            else if(score > 60) el.className = "text-yellow-600 font-bold";
+            else el.className = "text-red-600 font-bold";
+            
+            alert(`نتيجة فحص ATS: ${score}%\nنصيحة: تأكد من استخدام كلمات مفتاحية واضحة.`);
+        }
+
+        // --- تحميل PDF ونظام الدفع ---
+        function downloadPDF() {
+            const element = document.getElementById('cv-display');
+            const priceLabel = document.getElementById('price-tag');
+            const payKey = currentLang === 'ar' ? 'pay' : 'pay'; // تبسيط
+
+            // التحقق من السعر
+            if (cvCount > 0) {
+                const confirmPay = confirm(`هذه ليست المرة الأولى لك.\nالسعر المطلوب: ${pricePerCV} ريال.\nهل تريد الدفع والمتابعة؟`);
+                if (!confirmPay) return;
+            }
+
+            // إعدادات الـ PDF
+            const opt = {
+                margin: 0,
+                filename: 'my-cv.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // التحويل والتحميل
+            html2pdf().set(opt).from(element).save().then(() => {
+                cvCount++; // زيادة العداد
+                // تغيير حالة السعر للمرة القادمة
+                if(currentLang === 'ar') priceLabel.innerText = "السعر: 30 ريال";
+                else priceLabel.innerText = "Price: 30 SAR";
+                priceLabel.classList.remove('text-green-600');
+                priceLabel.classList.add('text-red-600');
+            });
+        }
+    </script>
+</body>
+</html>
